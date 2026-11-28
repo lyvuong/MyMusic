@@ -73,8 +73,8 @@ export function ArtistCard({ artist, onOpen }: { artist: Artist; onOpen: () => v
   );
 }
 
-/** Page header for an album or artist: big picture, title, Play and Shuffle. */
-export function Hero({ cover, title, subtitle, tracks, onBack, actions }: { cover: ReactNode; title: string; subtitle: string; tracks: Track[]; onBack: () => void; actions?: ReactNode }) {
+/** Play in order, or in a new random order each time Shuffle is clicked. */
+export function PlayButtons({ tracks }: { tracks: Track[] }) {
   const p = usePlayer();
   const shuffled = () => {
     const a = [...tracks];
@@ -85,6 +85,16 @@ export function Hero({ cover, title, subtitle, tracks, onBack, actions }: { cove
     return a;
   };
   return (
+    <>
+      <button className="primary" onClick={() => p.play(tracks, 0)}>▶ Play</button>
+      <button onClick={() => p.play(shuffled(), 0)}>⤮ Shuffle</button>
+    </>
+  );
+}
+
+/** Page header for an album or artist: big picture, title, Play and Shuffle. */
+export function Hero({ cover, title, subtitle, tracks, onBack, actions }: { cover: ReactNode; title: string; subtitle: string; tracks: Track[]; onBack: () => void; actions?: ReactNode }) {
+  return (
     <div className="hero">
       <button className="link" onClick={onBack}>← Back</button>
       <div className="hero-body">
@@ -93,8 +103,7 @@ export function Hero({ cover, title, subtitle, tracks, onBack, actions }: { cove
           <h2>{title}</h2>
           <p className="muted">{[subtitle, songCount(tracks.length), totalLength(tracks)].filter(Boolean).join(" · ")}</p>
           <div className="hero-actions">
-            <button className="primary" onClick={() => p.play(tracks, 0)}>▶ Play</button>
-            <button onClick={() => p.play(shuffled(), 0)}>⤮ Shuffle</button>
+            <PlayButtons tracks={tracks} />
             {actions}
           </div>
         </div>

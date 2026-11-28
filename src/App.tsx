@@ -4,7 +4,7 @@ import { GENRES, genreValue, UNTAGGED } from "../shared/genres";
 import type { BeetsRun, FamilyInfo, Playlist, ServerStatus, Suggestion, TasteProfile, Track, YoutubeInfo } from "../shared/types";
 import { api } from "./api";
 import { AiBadge, ArtistPic, Cover } from "./art";
-import { AlbumCard, ArtistCard, groupAlbums, groupArtists, Hero, songCount } from "./browse";
+import { AlbumCard, ArtistCard, groupAlbums, groupArtists, Hero, PlayButtons, songCount } from "./browse";
 import { CoverPick } from "./CoverPick";
 import { EditDialog } from "./EditDialog";
 import { FixVietnamese } from "./FixVietnamese";
@@ -718,6 +718,7 @@ function Playlists({ lib, uid }: { lib: LibraryState; uid: string }) {
             <button className="link danger" onClick={async () => { if (confirm("Delete this playlist?")) { await api.deletePlaylist(open.id); setOpenId(null); await lib.refresh(); } }}>Delete playlist</button>
           </p>
         )}
+        {tracks.length > 0 && <div className="hero-actions"><PlayButtons tracks={tracks} /></div>}
         <ul>
           {tracks.map((t) => (
             <TrackRow key={t.id} t={t} queue={tracks} extra={mine ? <button className="link" onClick={() => void save({ trackIds: open.trackIds.filter((x) => x !== t.id) })}>Remove</button> : undefined} />
