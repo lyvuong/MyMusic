@@ -47,6 +47,7 @@ dependencies:
   ota_update: ^7.1.0
   on_audio_query_pluse: ^3.0.7
   permission_handler: ^13.0.2
+  material_ui: ^1.11.1
 
 dev_dependencies:
   flutter_test:
