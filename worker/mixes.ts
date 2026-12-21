@@ -1,5 +1,6 @@
 import { judgeSongs } from "./fame";
 import { fillGenres } from "./genres";
+import { markMixesBuilt, situationFor } from "./place";
 import { saveTaste, tasteProfile } from "./taste";
 import { DAYPARTS, DAYPART_HINT, loadRows, suggest, SuggestError } from "./suggest";
 import { buildThemedMixes, THEME_PREFIX } from "./themes";
@@ -69,11 +70,15 @@ export async function buildMixesFor(env: Env, familyId: string, uid: string, for
     console.warn(`themed mixes for ${uid} failed:`, e instanceof Error ? e.message : e);
   }
 
+  // Where the member is (and the weather there) shapes the day-part mixes.
+  const where = await situationFor(env.DB, uid, "day").catch(() => ({ text: "", key: "" }));
+  let built = 0;
   for (const daypart of DAYPARTS) {
     const prev = existing.get(daypart);
     if (!due(prev?.generatedAt ?? 0)) continue;
     try {
-      const s = await suggest(env, familyId, uid, DAYPART_HINT[daypart], await load(), new Set(prev?.trackIds));
+      const s = await suggest(env, familyId, uid, DAYPART_HINT[daypart], await load(), new Set(prev?.trackIds), where.text);
+      built++;
       await env.DB.prepare(
         "INSERT INTO daily_mixes (uid, family_id, daypart, title, intro, track_ids, generated_at) VALUES (?, ?, ?, ?, ?, ?, ?) " +
           "ON CONFLICT(uid, daypart) DO UPDATE SET family_id = excluded.family_id, title = excluded.title, intro = excluded.intro, " +
@@ -85,6 +90,7 @@ export async function buildMixesFor(env: Env, familyId: string, uid: string, for
       console.warn(`mix ${daypart} for ${uid} failed:`, e instanceof Error ? e.message : e);
     }
   }
+  if (built > 0) await markMixesBuilt(env.DB, uid, where.key).catch(() => {});
   return saved;
 }
 

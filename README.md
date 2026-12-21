@@ -11,7 +11,7 @@ A family music app: Android app (with Android Auto and offline downloads), a web
 
 What it does:
 - Play the family library on the phone and the web, with playlists (private or shared), offline downloads and Android Auto.
-- Rate songs 1-5 stars and get AI suggestions (a playlist from your library plus artists to discover, optionally for a mood).
+- Rate songs 1-5 stars and get AI suggestions (a playlist from your library plus artists to discover, optionally for a mood). The playlists also suit where you are and the weather there (place from the request's IP position, weather from Open-Meteo; away from home, a trip to the coast gets sunny sea songs; see `worker/place.ts`).
 - Edit song, album and artist names (including merging albums and artists); the new names are written into the files on the home server.
 - Organize the music inbox with Beets from the web app, and run the cover/genre enrich on demand.
 

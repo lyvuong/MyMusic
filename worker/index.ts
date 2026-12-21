@@ -19,6 +19,7 @@ import { recordPlays, recordSkips, popular } from "./plays";
 import { familyTaste } from "./taste";
 import { browse, clearLibraryCache, groupTracks, homeData, nameSuggestions, touchMember, tracksByIds, PAGE_GROUPED, PAGE_SONGS } from "./browse";
 import { buildMixesFor, buildMixSlice, getMixes } from "./mixes";
+import { noteLocation, situationFor, type Cf } from "./place";
 import { carArt } from "./carart";
 import { suggest, SuggestError } from "./suggest";
 import { ingest } from "./upload";
@@ -82,6 +83,17 @@ const needFamily = async (c: import("hono").Context<{ Bindings: Env; Variables: 
 };
 for (const p of ["/api/library", "/api/playlists/*", "/api/upload", "/api/library/*", "/api/tracks/*", "/api/stream/*", "/api/art/*", "/api/artist-art/*", "/api/nas/*", "/api/beets/run", "/api/beets/enrich", "/api/beets/runs", "/api/beets/youtube", "/api/beets/youtube/*", "/api/server/status", "/api/family/invites", "/api/family/taste", "/api/ratings", "/api/ratings/*", "/api/suggest", "/api/plays", "/api/popular", "/api/mixes", "/api/mixes/*", "/api/art-urls", "/api/cast/*", "/api/vietnamese/*", "/api/albums/*", "/api/home", "/api/browse", "/api/group", "/api/names"]) {
   app.use(p, needFamily);
+}
+
+// Where the caller is (from the request's IP position) steers their AI playlists. Checked when the app opens (home, mixes)
+// and when a playlist is asked for; if they just left home, came back or moved on, their mixes are rebuilt in the background.
+for (const p of ["/api/home", "/api/mixes", "/api/suggest"]) {
+  app.use(p, async (c, next) => {
+    const uid = c.get("user").uid;
+    const changed = await noteLocation(c.env.DB, uid, (c.req.raw as { cf?: Cf }).cf).catch(() => false);
+    if (changed) c.executionCtx.waitUntil(buildMixesFor(c.env, c.get("family").familyId, uid, true).catch(() => 0));
+    await next();
+  });
 }
 
 // ---- Family -------------------------------------------------------------------------------
@@ -263,7 +275,9 @@ app.put("/api/ratings/:trackId", async (c) => {
 app.post("/api/suggest", async (c) => {
   const { prompt } = await c.req.json<{ prompt?: string }>().catch(() => ({ prompt: undefined }));
   try {
-    return c.json(await suggest(c.env, c.get("family").familyId, c.get("user").uid, (prompt ?? "").trim()));
+    const uid = c.get("user").uid;
+    const where = await situationFor(c.env.DB, uid, "now").catch(() => ({ text: "", key: "" }));
+    return c.json(await suggest(c.env, c.get("family").familyId, uid, (prompt ?? "").trim(), undefined, undefined, where.text));
   } catch (e) {
     if (e instanceof SuggestError) return c.json({ error: e.message }, e.status);
     throw e;
